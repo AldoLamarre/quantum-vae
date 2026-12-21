@@ -70,7 +70,7 @@ def _load_imagenet_split(split: str, transform: Compose, data_cfg: dict[str, obj
     if path:
         dataset = load_from_disk(str(Path(str(path)).expanduser()))[IMAGENET_SPLITS[split]]
     else:
-        dataset = load_dataset("imagenet-1k", split=IMAGENET_SPLITS[split], trust_remote_code=True)
+        dataset = load_dataset("ILSVRC/imagenet-1k", split=IMAGENET_SPLITS[split])
     if limit is not None and limit < len(dataset):
         dataset = dataset.shuffle(seed=0).select(range(int(limit)))
 

@@ -176,6 +176,8 @@ class TrainerConfigParser:
                 model_kwargs["pulse_init_noise_std"] = float(cfg["pulse_init_noise_std"])
             if "omega0_init_mhz" in cfg:
                 model_kwargs["omega0_init_mhz"] = float(cfg["omega0_init_mhz"])
+            if "omega_floor_mhz" in cfg:
+                model_kwargs["omega_floor_mhz"] = float(cfg["omega_floor_mhz"])
             if "use_fourier_hyperedge_pos" in cfg:
                 model_kwargs["use_fourier_hyperedge_pos"] = bool(cfg["use_fourier_hyperedge_pos"])
             if "fourier_atom_dim" in cfg:
@@ -212,8 +214,32 @@ class TrainerConfigParser:
                 model_kwargs["omega_ramp_us"] = float(cfg["omega_ramp_us"])
             if "pulse_delta_scale" in cfg:
                 model_kwargs["pulse_delta_scale"] = float(cfg["pulse_delta_scale"])
+            if cfg.get("pulse_omega_scale") is not None:
+                model_kwargs["pulse_omega_scale"] = float(cfg["pulse_omega_scale"])
+            if "pulse_correction_temperature" in cfg:
+                model_kwargs["pulse_correction_temperature"] = float(cfg["pulse_correction_temperature"])
             if cfg.get("readout_shots") is not None:
                 model_kwargs["readout_shots"] = int(cfg["readout_shots"])
+            for key in ("readout_error_ground_to_rydberg", "readout_error_rydberg_to_ground"):
+                if cfg.get(key) is not None:
+                    model_kwargs[key] = float(cfg[key])
+            if cfg.get("local_field_ramp_us") is not None:
+                model_kwargs["local_field_ramp_us"] = float(cfg["local_field_ramp_us"])
+            if cfg.get("readout_single_dropout") is not None:
+                model_kwargs["readout_single_dropout"] = float(cfg["readout_single_dropout"])
+            if cfg.get("readout_bases") is not None:
+                if not isinstance(cfg["readout_bases"], (list, tuple)):
+                    raise ValueError(f"readout_bases={cfg['readout_bases']!r} must be a list, e.g. ['z', 'x', 'y'].")
+                model_kwargs["readout_bases"] = tuple(cfg["readout_bases"])
+            if cfg.get("readout_rotation") is not None:
+                model_kwargs["readout_rotation"] = str(cfg["readout_rotation"])
+            for key in ("readout_pulse_us", "readout_pulse_ramp_us", "readout_buffer_us"):
+                if cfg.get(key) is not None:
+                    model_kwargs[key] = float(cfg[key])
+            if cfg.get("readout_pulse_steps") is not None:
+                if float(cfg["readout_pulse_steps"]) != int(cfg["readout_pulse_steps"]):
+                    raise ValueError(f"readout_pulse_steps={cfg['readout_pulse_steps']} must be an integer.")
+                model_kwargs["readout_pulse_steps"] = int(cfg["readout_pulse_steps"])
             if "split_substeps" in cfg:
                 model_kwargs["split_substeps"] = int(cfg["split_substeps"])
             if cfg.get("register_shape") is not None:
@@ -373,13 +399,17 @@ class TrainerConfigParser:
                     "omega_delta_source", "bound_pulse_params",
                     "ode_rtol", "ode_atol", "post_quantum_norm",
                     "skip_quantum_projection", "projection_kind", "graph_d_model",
-                    "pulse_init_noise_std", "omega0_init_mhz", "use_fourier_hyperedge_pos",
+                    "pulse_init_noise_std", "omega0_init_mhz", "omega_floor_mhz", "use_fourier_hyperedge_pos",
                     "fourier_atom_dim", "lam_offset", "lam_span",
                     "atom_token_mode", "graph_residual", "post_quantum_gate_init",
                     "pre_quantum_norm", "pre_quantum_gain", "evolution_backend",
                     "device_profile", "cluster_grid", "graph_output", "graph_cell_write",
                     "pulse_shape", "pulse_steps", "omega_ramp_us", "pulse_delta_scale",
-                    "readout_shots", "split_substeps", "register_shape",
+                    "pulse_omega_scale", "pulse_correction_temperature",
+                    "readout_shots", "readout_error_ground_to_rydberg", "readout_error_rydberg_to_ground",
+                    "local_field_ramp_us", "readout_single_dropout", "readout_bases", "readout_rotation",
+                    "readout_pulse_us", "readout_pulse_ramp_us", "readout_buffer_us", "readout_pulse_steps",
+                    "split_substeps", "register_shape",
                 )
                 device_kwargs = {k: kwargs.pop(k) for k in device_keys if k in kwargs}
                 if "n_atoms" not in device_kwargs:

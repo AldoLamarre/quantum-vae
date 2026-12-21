@@ -646,9 +646,11 @@ class GraphQuantumToDecoderVector(nn.Module):
                  use_fourier_pos: bool = False, fourier_atom_dim: int = 4,
                  residual: bool = False, layout: Optional[RegisterLayout] = None,
                  output_mode: str = "pooled", latent_shape: Optional[Tuple[int, int, int]] = None,
-                 cell_write: str = "resample"):
+                 cell_write: str = "resample", n_bases: int = 1):
         super().__init__()
         validate_measurement_kind(measurement_kind)
+        # Readout bases per correlator (Z, X, Y): each correlator node reads one value per basis.
+        self.n_bases = int(n_bases)
         if output_mode not in ("pooled", "spatial"):
             raise ValueError(f"output_mode='{output_mode}' is not supported. Use 'pooled' or 'spatial'.")
         if cell_write not in ("resample", "merge"):
@@ -699,7 +701,7 @@ class GraphQuantumToDecoderVector(nn.Module):
             self.atom_pos_proj = nn.Linear(fourier_atom_dim, d_model)
         else:
             identity_dim = 0
-        self.correlator_embed = _mlp(1 + correlator_order + identity_dim, d_model, d_model)
+        self.correlator_embed = _mlp(self.n_bases + correlator_order + identity_dim, d_model, d_model)
         self.layers = nn.ModuleList([AllSetLayer(d_model, residual) for _ in range(2)])
 
         if output_mode == "pooled":
@@ -773,7 +775,9 @@ class GraphQuantumToDecoderVector(nn.Module):
         B = readout.shape[0]
         node_idx, edge_idx = self._batched_index(B, readout.device)
 
-        parts = [readout.reshape(B, self.n_hyperedges, 1), self.order_onehot.expand(B, -1, -1)]
+        # readout is basis-major: [B, n_bases * n_hyperedges] -> [B, n_hyperedges, n_bases].
+        values = readout.reshape(B, self.n_bases, self.n_hyperedges).transpose(1, 2)
+        parts = [values, self.order_onehot.expand(B, -1, -1)]
         if self.use_fourier_pos:
             # (n_atoms+1, atom_dim): real atom rows plus one pad row.
             atom_pos_table = torch.cat([self.atom_pos_small, self.pad_token.unsqueeze(0)], dim=0)

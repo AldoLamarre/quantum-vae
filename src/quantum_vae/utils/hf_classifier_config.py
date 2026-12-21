@@ -455,7 +455,7 @@ def build_classifier_dataset_bundle(config: Dict[str, Any]) -> Dict[str, Any]:
     if dataset_name in {"imagenet", "imagenet-1k"}:
         ssl._create_default_https_context = ssl._create_unverified_context
         resolution = int(data_cfg.get("resolution", 256))
-        dataset = load_dataset("imagenet-1k", trust_remote_code=True)
+        dataset = load_dataset("ILSVRC/imagenet-1k")
         train_dataset = dataset["train"]
         val_dataset = dataset["validation"]
         test_dataset = dataset["test"]
